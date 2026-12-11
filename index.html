@@ -126,7 +126,7 @@ $('mods').innerHTML=MODS.map(m=>`
 <div class="mod" id="m-${m.k}">
  <label class="mname"><input type="checkbox" id="on-${m.k}" checked><b>${m.name}</b></label>
  <div class="field num"><small>${m.unit}</small><input type="number" id="n-${m.k}" min="1" value="${m.def}" inputmode="numeric"></div>
- <div class="field tsel"><small>Tier</small><select id="t-${m.k}"><option value="auto">Auto</option>${LBL.map((l,i)=>`<option value="${i}">${l}</option>`).join('')}</select></div>
+ <div class="field tsel"><small>Tier</small><select id="t-${m.k}">${LBL.map((l,i)=>`<option value="${i}">${l}</option>`).join('')}</select></div>
  <div class="price"><span id="d-${m.k}"></span><strong id="v-${m.k}"></strong></div>
 </div>`).join('');
 $('ecfg').innerHTML=MODS.map(m=>`<tr><td>${m.name.replace('Eleven ','')}</td>
@@ -138,15 +138,15 @@ function entPrice(m,c,n){
  const full=Math.max(0,Math.min(n,Math.max(c.tap,c.cap))-c.cap),tapd=Math.max(0,n-Math.max(c.tap,c.cap));
  return m.price[2]+full*c.rate+tapd*c.rate*c.tf;
 }
-let summary='';
+let summary='';const manual={};
 function calc(){
  let list=0,ent=[],rows=[],act=[];
  for(const m of MODS){
   const c=cfg(m),on=$('on-'+m.k).checked,n=Math.max(1,parseInt($('n-'+m.k).value)||1),sel=$('t-'+m.k).value;
-  const t=sel==='auto'?tierOf(m,c,n):+sel,pr=t===3?entPrice(m,c,n):m.price[t];
+  const at=tierOf(m,c,n);if(!manual[m.k])$('t-'+m.k).value=at;const t=manual[m.k]?+sel:at,ov=t!==at,pr=t===3?entPrice(m,c,n):m.price[t];
   $('m-'+m.k).classList.toggle('off',!on);
   const u=m.unit.toLowerCase();
-  $('d-'+m.k).textContent=t===3?`Enterprise${sel!=='auto'?' (override)':''} · Tier 3 + ${fmt(c.rate)} per unit above ${c.cap}`:`${LBL[t]}${sel!=='auto'?' (override)':''} · ${bands(m,c)[t]} ${u}`;
+  $('d-'+m.k).textContent=t===3?`Enterprise${ov?' (override)':''} · Tier 3 + ${fmt(c.rate)} per unit above ${c.cap}`:`${LBL[t]}${ov?' (override)':''} · ${bands(m,c)[t]} ${u}`;
   $('v-'+m.k).textContent=on?fmt(pr):'Not included';
   if(!on)continue;
   list+=pr;act.push(`${m.name} ${LBL[t]} (${n} ${u}): ${fmt(pr)}`);
@@ -174,8 +174,8 @@ function calc(){
  else note.textContent='';
  summary=[`Eleven pricing${name?' for '+name:''}`,...act,`List subscription: ${fmt(list)}`,...(disc?[`Discount ${Math.round(d*100)}%: -${fmt(disc)}`,`Net subscription: ${fmt(net)}`]:[]),...(ms?[`Managed services (15%): ${fmt(ms)}`]:[]),`Annual recurring: ${fmt(arr)}`,...(ob?[`Onboarding (one time): ${fmt(ob)}`]:[]),`Year one invoice: ${fmt(y1)}`,'Internal use only'].join('\n');
 }
-document.addEventListener('input',calc);
-document.addEventListener('change',calc);
+document.addEventListener('input',e=>{const k=e.target.id;if(k.startsWith('n-'))manual[k.slice(2)]=false;if(k.startsWith('t-'))manual[k.slice(2)]=true;calc();});
+document.addEventListener('change',e=>{const k=e.target.id;if(k.startsWith('t-'))manual[k.slice(2)]=true;calc();});
 $('copy').addEventListener('click',async()=>{
  const b=$('copy');
  try{await navigator.clipboard.writeText(summary);b.textContent='Copied';}catch(e){b.textContent='Copy blocked: select the quote text instead';}
