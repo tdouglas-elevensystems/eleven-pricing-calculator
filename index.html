@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eleven pricing calculator</title>
+<meta name="claude:search" content="An internal pricing calculator for a family office software platform. Enter counts of homes, accounts and trusts, pick modules, and set a subscription discount to see tiers, annual recurring fees, managed services and one-time onboarding. Clean white layout with black headings and blue accents, like a quote builder or price configurator.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161616);--panel:light-dark(#fff,#262626);--ink:light-dark(#161616,#fff);--body:light-dark(#353535,#ccc);--sub:light-dark(#808080,#acacac);--rule:light-dark(#ccc,#454545);--blue:light-dark(#1175B6,#6DCFF6);--head:light-dark(#161616,#353535);--orange:#EE9D4E;--green:#00B300}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--body);font:16px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:28px 20px 48px}
+h1,h2,h3{color:var(--ink);margin:0}
+.lbl{font-size:12px;font-weight:700;color:var(--blue);letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--blue);padding-bottom:6px;margin:0 0 14px}
+button,input,select{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.logo{font-weight:700;letter-spacing:.3em;color:var(--ink);font-size:15px}
+.tag{font-size:12px;color:var(--sub);letter-spacing:.12em}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08;margin-bottom:8px}
+.intro{color:var(--sub);max-width:70ch;margin:0 0 22px}
+input:focus-visible,select:focus-visible,.cp:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+</style>
+<header><div class="logo">ELEVEN SYSTEMS</div><div class="tag">INTERNAL | PRICING CALCULATOR</div></header>
+<h1>Price a family</h1>
+<p class="intro" style="margin-bottom:28px">Set each module's count, the tier follows. Managed services (15%) and onboarding (20%, one time) are figured on list subscription; the discount applies to subscription fees only.</p>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.fam{display:flex;flex-direction:column;gap:6px;margin-bottom:20px}
+.fam label,.mod small{font-size:13px;color:var(--sub)}
+input[type=text],input[type=number],select{min-height:44px;padding:8px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--panel);color:var(--ink);font-size:16px;width:100%}
+.mod{border-top:1px solid var(--rule);padding:16px 0;display:grid;grid-template-columns:minmax(0,1fr) 120px 130px;gap:14px;align-items:end}
+.mod:last-of-type{border-bottom:1px solid var(--rule)}
+.mod.off .num,.mod.off .tsel,.mod.off .price{opacity:.35}
+.mname{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:44px}
+.mname input{width:20px;height:20px;accent-color:#1175B6}
+.mname b{color:var(--ink);font-size:17px}
+.mod .price{grid-column:1/-1;display:flex;justify-content:space-between;font-size:14px;color:var(--sub);margin-top:-4px}
+.mod .price strong{color:var(--ink);font-size:16px}
+.field{display:flex;flex-direction:column;gap:4px}
+@media(max-width:520px){.mod{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mname{grid-column:1/-1}}
+.lever{margin-top:22px}
+.lever .row{display:flex;justify-content:space-between;align-items:baseline}
+.lever .row b{font-size:22px;color:var(--ink)}
+input[type=range]{width:100%;accent-color:#1175B6;height:44px}
+.toggle{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:10px;cursor:pointer}
+.toggle input{width:20px;height:20px;accent-color:#1175B6}
+</style>
+<div class="grid">
+<section>
+<h2 class="lbl">Family and modules</h2>
+<div class="fam"><label for="fname">Family or account name</label><input type="text" id="fname" placeholder="e.g. Family office name"></div>
+<div id="mods"></div>
+<div class="lever">
+<h2 class="lbl">Levers</h2>
+<div class="row"><label for="disc">Subscription discount</label><b id="discv">0%</b></div>
+<input type="range" id="disc" min="0" max="30" step="1" value="0">
+<label class="toggle"><input type="checkbox" id="ms" checked> Include managed services (15% of list subscription)</label>
+<label class="toggle"><input type="checkbox" id="ob" checked> Include onboarding fee (20% of list subscription, one time)</label>
+</div>
+</section>
+
+<style>
+.quote{background:var(--panel);border:1px solid var(--rule);border-radius:8px;overflow:hidden;position:sticky;top:16px}
+@media(max-width:860px){.quote{position:static}}
+.qh{background:var(--head);color:#fff;padding:18px 20px}
+.qh small{display:block;font-size:12px;letter-spacing:.08em;color:#acacac}
+.qh .big{font-size:clamp(34px,6vw,46px);font-weight:700;line-height:1.1;margin-top:4px}
+.qh .sub{font-size:14px;color:#ccc}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:10px 20px;border-bottom:1px solid var(--rule)}
+td:last-child{text-align:right;color:var(--ink);white-space:nowrap}
+tr.tot td{font-weight:700;color:var(--ink)}
+tr.neg td:last-child{color:var(--orange)}
+.note{margin:14px 20px;padding:10px 12px;border-left:4px solid var(--orange);font-size:14px}
+.note.ok{border-color:var(--green)}
+.note:empty{display:none}
+.cp{display:block;width:calc(100% - 40px);margin:0 20px 20px;min-height:44px;border:0;border-radius:6px;background:#1175B6;color:#fff;font-weight:700;cursor:pointer}
+.foot{margin-top:30px;border-top:1px solid var(--rule);padding-top:10px;text-align:center;font-size:12px;letter-spacing:.12em;color:var(--sub)}
+</style>
+<aside class="quote" aria-live="polite">
+<div class="qh"><small id="qname">ANNUAL RECURRING</small><div class="big" id="arr">$0</div><div class="sub" id="arrsub"></div></div>
+<table><tbody id="lines"></tbody></table>
+<div class="note" id="note"></div>
+<button class="cp" id="copy">Copy summary</button>
+</aside>
+</div>
+<div class="foot">ELEVEN SYSTEMS | ELEVENSYSTEMS.COM | CONFIDENTIAL | INTERNAL USE ONLY</div>
+</main>
+
+<script>
+{
+const MODS=[
+ {k:'p',name:'Eleven Property',unit:'Homes',cuts:[5,10],price:[15000,27000,40000],ent:21,def:3},
+ {k:'f',name:'Eleven Financial',unit:'Accounts / investments',cuts:[75,150],price:[25000,40000,70000],ent:251,def:40},
+ {k:'y',name:'Eleven Family',unit:'Trusts',cuts:[5,10],price:[15000,25000,40000],ent:null,def:3}
+];
+const $=id=>document.getElementById(id);
+const fmt=n=>'$'+Math.round(n).toLocaleString('en-US');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bands=m=>[`1-${m.cuts[0]}`,`${m.cuts[0]+1}-${m.cuts[1]}`,`${m.cuts[1]+1}+`];
+$('mods').innerHTML=MODS.map(m=>`
+<div class="mod" id="m-${m.k}">
+ <label class="mname"><input type="checkbox" id="on-${m.k}" checked><b>${m.name}</b></label>
+ <div class="field num"><small>${m.unit}</small><input type="number" id="n-${m.k}" min="1" value="${m.def}" inputmode="numeric"></div>
+ <div class="field tsel"><small>Tier</small><select id="t-${m.k}"><option value="auto">Auto</option>${bands(m).map((b,i)=>`<option value="${i}">Tier ${i+1} (${b})</option>`).join('')}</select></div>
+ <div class="price"><span id="d-${m.k}"></span><strong id="v-${m.k}"></strong></div>
+</div>`).join('');
+const tierOf=(m,n)=>n<=m.cuts[0]?0:n<=m.cuts[1]?1:2;
+let summary='';
+function calc(){
+ let list=0,ent=[],rows=[],act=[];
+ for(const m of MODS){
+  const on=$('on-'+m.k).checked,n=Math.max(1,parseInt($('n-'+m.k).value)||1),sel=$('t-'+m.k).value;
+  const t=sel==='auto'?tierOf(m,n):+sel,pr=m.price[t];
+  $('m-'+m.k).classList.toggle('off',!on);
+  $('d-'+m.k).textContent=`Tier ${t+1}${sel!=='auto'?' (override)':''} · ${bands(m)[t]} ${m.unit.toLowerCase()}`;
+  $('v-'+m.k).textContent=on?fmt(pr):'Not included';
+  if(!on)continue;
+  list+=pr;act.push(`${m.name} Tier ${t+1} (${n} ${m.unit.toLowerCase()}): ${fmt(pr)}`);
+  rows.push([`${m.name.replace('Eleven ','')} · Tier ${t+1}`,fmt(pr)]);
+  if(m.ent&&n>=m.ent)ent.push(`${m.name.replace('Eleven ','')} at ${n} ${m.unit.toLowerCase()}`);
+ }
+ const d=+$('disc').value/100,disc=list*d,net=list-disc;
+ const ms=$('ms').checked?list*.15:0,ob=$('ob').checked?list*.2:0,arr=net+ms,y1=arr+ob;
+ $('discv').textContent=Math.round(d*100)+'%';
+ const L=[...rows,['tot','List subscription',fmt(list)]];
+ if(disc)L.push(['neg',`Discount (${Math.round(d*100)}% on subscription)`,'-'+fmt(disc)],['tot','Net subscription',fmt(net)]);
+ if(ms)L.push(['Managed services (15% of list)',fmt(ms)]);
+ L.push(['tot','Annual recurring (ARR)',fmt(arr)]);
+ if(ob)L.push(['Onboarding (20% of list, one time)',fmt(ob)]);
+ L.push(['tot','Year one invoice (annual, paid up front)',fmt(y1)]);
+ $('lines').innerHTML=L.map(r=>r.length===3?`<tr class="${r[0]}"><td>${r[1]}</td><td>${r[2]}</td></tr>`:`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+ const name=$('fname').value.trim();
+ $('qname').textContent=(name?name.toUpperCase()+' · ':'')+'ANNUAL RECURRING';
+ $('arr').textContent=fmt(arr);
+ $('arrsub').textContent=`${fmt(y1)} year one with onboarding`;
+ const note=$('note');note.className='note';
+ if(!list){note.textContent='Select at least one module.';}
+ else if(ent.length){note.textContent=`Beyond Tier 3 scope (${ent.join('; ')}). Consider Enterprise pricing; proposed threshold 21+ homes or 251+ accounts, not yet final.`;}
+ else if(disc){note.textContent='Discount applies to subscription only. Managed services and onboarding stay on list.';}
+ else note.textContent='';
+ summary=[`Eleven pricing${name?' for '+name:''}`,...act,`List subscription: ${fmt(list)}`,...(disc?[`Discount ${Math.round(d*100)}%: -${fmt(disc)}`,`Net subscription: ${fmt(net)}`]:[]),...(ms?[`Managed services (15%): ${fmt(ms)}`]:[]),`Annual recurring: ${fmt(arr)}`,...(ob?[`Onboarding (one time): ${fmt(ob)}`]:[]),`Year one invoice: ${fmt(y1)}`,'Internal use only'].join('\n');
+}
+document.addEventListener('input',calc);
+document.addEventListener('change',calc);
+$('copy').addEventListener('click',async()=>{
+ const b=$('copy');
+ try{await navigator.clipboard.writeText(summary);b.textContent='Copied';}catch(e){b.textContent='Copy blocked: select the quote text instead';}
+ setTimeout(()=>b.textContent='Copy summary',1800);
+});
+calc();
+}
+</script>
+</body>
+</html>
